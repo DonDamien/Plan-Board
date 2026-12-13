@@ -1,0 +1,1104 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Dagritme"><title>Dagritme Bord</title><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Dagritme Bord</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap">
+<style>
+/* Layout: wandbord voor een tablet in liggende stand — links klok en "balk" tot vertrek, rechts de routine van nu, onderaan de sterrenweek */
+:root{
+  --bg:#F1ECF8; --surface:#FFFFFF; --ink:#25163F; --muted:#6B5C85; --line:#DED3EE;
+  --mat:#6A3DC2; --on-mat:#FFFFFF; --coral:#E3467A; --done:#178A5E; --done-soft:#E0F3EA; --star:#E8A800;
+  --display:"Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", "Helvetica Neue", Arial, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#150D24; --surface:#21173B; --ink:#F2EBFC; --muted:#AB9DC7; --line:#382B57;
+  --mat:#7A4DDA; --on-mat:#FFFFFF; --coral:#FF5C8D; --done:#3CC98E; --done-soft:#183A2F; --star:#FFC62E; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#150D24; --surface:#21173B; --ink:#F2EBFC; --muted:#AB9DC7; --line:#382B57;
+  --mat:#7A4DDA; --on-mat:#FFFFFF; --coral:#FF5C8D; --done:#3CC98E; --done-soft:#183A2F; --star:#FFC62E; color-scheme:dark}
+
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.4;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+.app{min-height:100%;box-sizing:border-box;padding-inline:20px;padding-block:18px 24px;max-width:1400px;margin:0 auto;display:grid;gap:18px;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);grid-template-rows:auto 1fr auto;grid-template-areas:"top top" "left right" "week week"}
+@media (max-width:820px){.app{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "left" "right" "week"}}
+
+.top{grid-area:top;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.greet{font-family:var(--display);font-weight:600;font-size:clamp(22px,2.6vw,30px);text-wrap:balance}
+.chip{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);border:1.5px dashed var(--line);border-radius:999px;padding:4px 10px}
+
+.left{grid-area:left;display:flex;flex-direction:column;gap:16px;min-width:0}
+.right{grid-area:right;display:flex;flex-direction:column;gap:14px;min-width:0}
+
+.clock .time{font-family:var(--display);font-weight:800;font-size:clamp(72px,11vw,140px);line-height:.9;letter-spacing:-.02em}
+.clock .date{margin-top:8px;font-size:20px;color:var(--muted);text-transform:capitalize}
+
+/* De balk: het ene opvallende element */
+.count{background:var(--mat);color:var(--on-mat);border-radius:22px;padding:20px 22px 18px;display:flex;flex-direction:column;gap:14px}
+.count .lbl{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+.count .head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.count .ev{font-family:var(--display);font-weight:800;font-size:clamp(26px,3vw,36px);line-height:1.05}
+.count .ev small{display:block;font-family:var(--body);font-weight:400;font-size:16px;opacity:.85;margin-top:4px}
+.count .left-t{font-family:var(--display);font-weight:800;font-size:clamp(40px,5vw,60px);line-height:1}
+.beam{position:relative;height:26px;border-radius:13px;background:rgba(255,255,255,.2);overflow:visible}
+.beam .fill{position:absolute;inset:0 auto 0 0;border-radius:13px;background:var(--on-mat);transition:width .9s linear}
+.beam.late .fill{background:var(--coral)}
+.beam .mk{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--coral)}
+.beam .mk.ok{background:#7FE0B5}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.steps li button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:0;border-radius:14px;background:rgba(255,255,255,.1);padding:10px 12px;min-height:52px}
+.steps li.now button{background:rgba(255,255,255,.24);box-shadow:inset 0 0 0 2px var(--on-mat)}
+.steps li.ok button{opacity:.6}
+.steps .t{font-weight:700;min-width:52px}
+.steps .l{flex:1;min-width:0}
+.steps .ck{width:26px;height:26px;border-radius:50%;border:2.5px solid currentColor;flex:none;display:grid;place-items:center}
+.steps li.ok .ck{background:#7FE0B5;border-color:#7FE0B5;color:#0D3B2A}
+.count .none{font-size:18px;opacity:.9}
+
+.agenda{display:flex;flex-wrap:wrap;gap:8px}
+.agenda .a{display:flex;gap:8px;align-items:center;background:var(--surface);border:1.5px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700}
+.agenda .a.past{opacity:.45}
+.agenda .a span{font-weight:400;color:var(--muted)}
+
+.agl{display:flex;flex-direction:column;gap:8px}
+.agl h3{margin:0;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ag{display:flex;flex-direction:column;gap:2px;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:10px 14px}
+.ag.today{border:2px solid var(--mat)}
+.ag .when{font-size:14px;font-weight:700;color:var(--mat)}
+.ag .what{font-size:19px;font-weight:700}
+.agh{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;background:transparent;padding:4px 0;font-family:var(--display);font-weight:800;font-size:26px;color:var(--ink);text-align:left;width:100%}
+.agh .plus{font-family:var(--body);font-size:15px;font-weight:700;color:var(--on-mat);background:var(--mat);border-radius:999px;padding:9px 16px;white-space:nowrap}
+input[type=date]{font:inherit;font-size:17px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;box-sizing:border-box;-webkit-user-select:text;user-select:text}
+#agov{background:rgba(24,12,44,.6);align-items:start;overflow:auto}
+.agsheet{text-align:left;max-width:720px}
+.agtop{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.agtop .h{margin:0}
+.agform{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:16px}
+.agform .grow{flex:1 1 220px}
+.agform input[type=text]{width:100%}
+.aglist{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.agrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:10px}
+.agtx{flex:1 1 200px;min-width:0;display:flex;flex-direction:column}
+.agtx .when{font-size:14px;font-weight:700;color:var(--mat)}
+.agtx .what{font-size:19px;font-weight:700}
+.agsheet .help{color:var(--muted);font-size:16px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{border:2px solid var(--line);background:var(--surface);border-radius:14px;padding:8px 14px;display:flex;align-items:center;gap:8px;font-weight:700;min-height:48px}
+.tab[aria-selected="true"]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.tab .n{font-weight:400;opacity:.75}
+.tab .nu{font-size:11px;letter-spacing:.06em;text-transform:uppercase;background:var(--coral);color:#fff;border-radius:6px;padding:2px 6px}
+
+.tasks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.task{width:100%;display:flex;align-items:center;gap:16px;background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:12px 16px;min-height:70px;text-align:left;transition:background .2s,border-color .2s}
+.task .ic{font-size:32px;width:44px;text-align:center;flex:none}
+.task .l{flex:1;min-width:0;font-size:clamp(19px,2vw,23px);font-weight:700}
+.task .ck{width:40px;height:40px;border-radius:50%;border:3px solid var(--line);flex:none;display:grid;place-items:center;color:transparent;transition:all .2s}
+.task.ok{background:var(--done-soft);border-color:transparent}
+.task.ok .l{color:var(--muted);text-decoration:line-through;text-decoration-thickness:2px}
+.task.ok .ck{background:var(--done);border-color:var(--done);color:#fff}
+.empty{color:var(--muted);font-size:18px;padding:18px 4px}
+
+.remind{display:flex;flex-direction:column;gap:8px}
+.remind h3{margin:6px 0 0;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--coral)}
+.rm{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:2px solid var(--coral);background:transparent;border-radius:16px;padding:10px 14px;min-height:56px;font-weight:700;font-size:19px}
+.rm .ck{width:32px;height:32px;border-radius:50%;border:3px solid var(--coral);flex:none;display:grid;place-items:center;color:transparent}
+.rm.ok{border-color:var(--line);color:var(--muted);text-decoration:line-through}
+.rm.ok .ck{background:var(--done);border-color:var(--done);color:#fff}
+.rm .l{flex:1;min-width:0}
+
+.week{grid-area:week;display:flex;flex-wrap:wrap;align-items:center;gap:14px 26px;background:var(--surface);border:1.5px solid var(--line);border-radius:20px;padding:14px 18px}
+.days{display:flex;gap:8px}
+.d{display:flex;flex-direction:column;align-items:center;gap:2px;width:44px}
+.d .dn{font-size:13px;font-weight:700;text-transform:uppercase;color:var(--muted)}
+.d svg{width:34px;height:34px}
+.d.today .dn{color:var(--ink)}
+.d.today{outline:2px solid var(--ink);outline-offset:3px;border-radius:10px}
+.reward{flex:1;min-width:220px}
+.reward .rt{font-weight:700;font-size:18px}
+.reward .rs{color:var(--muted);font-size:15px}
+.pips{display:flex;gap:6px;margin-top:6px}
+.pip{height:10px;flex:1;max-width:40px;border-radius:5px;background:var(--line)}
+.pip.on{background:var(--star)}
+
+.gear{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);color:var(--muted);display:grid;place-items:center;opacity:.6;z-index:5}
+.gear svg{width:22px;height:22px}
+
+/* Overlays */
+.ov{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;box-sizing:border-box}
+.ov[hidden]{display:none!important}
+#start{background:var(--bg);text-align:center}
+#start .big{font-family:var(--display);font-weight:800;font-size:clamp(36px,6vw,64px);line-height:1}
+#start p{color:var(--muted);font-size:18px;max-width:30em;margin:14px auto 28px}
+.btn{border:0;border-radius:16px;padding:14px 26px;font-weight:700;font-size:19px;background:var(--ink);color:var(--bg);min-height:56px}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.mat{background:var(--mat);color:var(--on-mat)}
+.btn.coral{background:var(--coral);color:#fff}
+.btn.sm{font-size:16px;padding:9px 16px;min-height:44px;border-radius:12px}
+
+#step{background:rgba(24,12,44,.55)}
+.sheet{background:var(--surface);border-radius:26px;padding:28px;max-width:640px;width:100%;box-sizing:border-box;border:4px solid var(--mat);text-align:center}
+.sheet .k{font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mat)}
+.sheet .h{font-family:var(--display);font-weight:800;font-size:clamp(34px,5vw,54px);line-height:1.05;margin:10px 0;text-wrap:balance}
+.sheet .s{color:var(--muted);font-size:19px}
+.sheet .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:24px}
+.sheet .row .btn{min-width:180px}
+
+#alarm{background:var(--coral);color:#fff;text-align:center;align-content:center;gap:26px}
+#alarm .k{font-size:16px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.9}
+#alarm .h{font-family:var(--display);font-weight:800;font-size:clamp(44px,8vw,96px);line-height:1;text-wrap:balance}
+#alarm .go{border:0;background:#fff;color:var(--coral);font-family:var(--display);font-weight:800;font-size:clamp(40px,7vw,72px);border-radius:999px;padding:24px 70px;box-shadow:0 10px 0 rgba(0,0,0,.18)}
+#alarm .skip{border:0;background:transparent;color:#fff;opacity:.8;text-decoration:underline;font-size:16px}
+@media (prefers-reduced-motion:no-preference){#alarm.on .go{animation:pulse 1s ease-in-out infinite}}
+@keyframes pulse{50%{transform:scale(1.06)}}
+
+#party{background:rgba(24,12,44,.6)}
+#party canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#party .sheet{border-color:var(--star);position:relative}
+#party .k{color:var(--star)}
+#party .stars{font-size:44px;letter-spacing:4px;color:var(--star)}
+
+#note{background:rgba(24,12,44,.55)}
+#note .sheet{border-color:var(--coral)}
+#note .k{color:var(--coral)}
+#pin{background:rgba(24,12,44,.6)}
+#pin .sheet{max-width:360px}
+.dots{display:flex;gap:12px;justify-content:center;margin:18px 0}
+.dots i{width:16px;height:16px;border-radius:50%;border:2.5px solid var(--ink)}
+.dots i.on{background:var(--ink)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pad button{border:1.5px solid var(--line);background:var(--bg);border-radius:14px;min-height:60px;font-size:24px;font-weight:700}
+.pin-err{color:var(--coral);min-height:22px;font-weight:700}
+
+#settings{background:var(--bg);display:block;overflow:auto;-webkit-overflow-scrolling:touch;padding:0}
+.st{max-width:960px;margin:0 auto;padding-inline:18px;padding-block:18px 60px}
+.st-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;top:0;background:var(--bg);padding-block:8px;z-index:2}
+.st-top h2{font-family:var(--display);font-weight:800;font-size:30px;margin:0}
+.st-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 18px}
+.st-tabs button{border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 14px;font-weight:700}
+.st-tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.box{background:var(--surface);border:1.5px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
+.box h3{margin:0;font-family:var(--display);font-weight:600;font-size:21px}
+.box .help{margin:0;color:var(--muted);font-size:15px;max-width:60ch}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.f > span{font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.fr{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+input[type=text],input[type=number],input[type=time],input[type=password],select,textarea{font:inherit;font-size:17px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;box-sizing:border-box;-webkit-user-select:text;user-select:text}
+input[type=text]{min-width:0}
+input[type=number]{width:90px}
+textarea{width:100%;min-height:140px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+input[type=range]{width:200px;accent-color:var(--mat)}
+.item{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:10px}
+.item .grow{flex:1 1 200px;min-width:0}
+.item input.grow{width:100%}
+.wd{display:flex;gap:4px}
+.wd button{width:36px;height:36px;border-radius:9px;border:1.5px solid var(--line);background:var(--bg);font-size:13px;font-weight:700;text-transform:uppercase;padding:0}
+.wd button[aria-pressed="true"]{background:var(--mat);border-color:var(--mat);color:#fff}
+.icb{width:44px;height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-size:22px;padding:0}
+.x{width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:var(--coral);font-weight:700;font-size:18px;padding:0}
+.mv{width:36px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:transparent;padding:0;color:var(--muted)}
+.ev-box{border:1.5px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.sub{padding-left:14px;border-left:3px solid var(--mat);display:flex;flex-direction:column;gap:8px}
+.iconpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;width:100%}
+.iconpick button{width:42px;height:42px;font-size:22px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0}
+.ok-msg{color:var(--done);font-weight:700;min-height:22px}
+.err-msg{color:var(--coral);font-weight:700;min-height:22px}
+.confirm{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+#flash{position:fixed;inset:0;background:var(--mat);opacity:0;pointer-events:none;z-index:30}
+#flash.on{opacity:.92}
+@keyframes alarmflash{0%{background:var(--coral)}50%{background:var(--mat)}}
+#alarm.flash{animation:alarmflash 1.2s step-end infinite}
+#dim{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:15;transition:opacity 2s}
+#dim.on{opacity:.55}
+</style>
+
+<div class="app" id="app">
+  <header class="top">
+    <div class="greet" id="greet">Hallo</div>
+    <span class="chip" id="example" hidden>Voorbeeldschema · aanpassen via instellingen</span>
+  </header>
+
+  <section class="left">
+    <div class="clock">
+      <div class="time num" id="time">--:--</div>
+      <div class="date" id="date"></div>
+    </div>
+    <div class="count" id="count" aria-live="polite"></div>
+    <div class="agenda" id="agenda"></div>
+    <div class="agl" id="agl"></div>
+  </section>
+
+  <section class="right">
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Dagdelen"></nav>
+    <ul class="tasks" id="tasks"></ul>
+    <div class="remind" id="remind"></div>
+  </section>
+
+  <footer class="week" id="week"></footer>
+</div>
+
+<button class="gear" id="gear" aria-label="Instellingen openen">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+</button>
+
+<div id="dim"></div>
+<div id="flash" aria-hidden="true"></div>
+
+<div class="ov" id="start">
+  <div>
+    <div class="big">Tik om te beginnen</div>
+    <p>Zo kan het bord piepen bij je tussenstappen en het alarm laten afgaan als je moet vertrekken.</p>
+    <button class="btn mat" id="startBtn">Start het bord</button>
+  </div>
+</div>
+
+<div class="ov" id="agov" hidden>
+  <div class="sheet agsheet" role="dialog" aria-modal="true" aria-labelledby="agovH">
+    <div class="agtop"><div class="h" id="agovH">Agenda</div><button class="btn ghost sm" id="agClose">Klaar</button></div>
+    <form class="agform" id="agForm">
+      <label class="f"><span>Datum</span><input type="date" id="agfD"></label>
+      <label class="f"><span>Tijd (mag leeg)</span><input type="time" id="agfT"></label>
+      <label class="f grow"><span>Wat</span><input type="text" id="agfW" placeholder="Bijv. tandarts of toets wiskunde"></label>
+      <button class="btn mat sm" type="submit">Toevoegen</button>
+    </form>
+    <div class="err-msg" id="agfErr"></div>
+    <div class="aglist" id="agList"></div>
+  </div>
+</div>
+
+<div class="ov" id="note" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="noteH">
+    <div class="k">Denk eraan</div>
+    <div class="h" id="noteH"></div>
+    <div class="row">
+      <button class="btn mat" id="noteDone">Gedaan</button>
+      <button class="btn ghost" id="noteOk">Oké, straks</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="step" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="stepH">
+    <div class="k" id="stepK">Tussenstap</div>
+    <div class="h" id="stepH"></div>
+    <div class="s num" id="stepS"></div>
+    <div class="row">
+      <button class="btn mat" id="stepDone">Gedaan</button>
+      <button class="btn ghost" id="stepLater">Over 3 minuten</button>
+    </div>
+    <div class="s" id="stepNote" style="margin-top:14px;font-size:16px"></div>
+  </div>
+</div>
+
+<div class="ov" id="alarm" hidden>
+  <div class="k">Tijd om te gaan</div>
+  <div class="h" id="alarmH"></div>
+  <div><button class="go" id="goBtn">Ik ga!</button></div>
+  <div><button class="skip" id="skipBtn">Vandaag ga ik niet</button></div>
+</div>
+
+<div class="ov" id="party" hidden>
+  <canvas id="confetti"></canvas>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="partyH">
+    <div class="k" id="partyK">Ster verdiend</div>
+    <div class="h" id="partyH">Alles gelukt vandaag!</div>
+    <div class="stars num" id="partyStars"></div>
+    <div class="s" id="partyS"></div>
+    <div class="row"><button class="btn" id="partyOk">Yes!</button></div>
+  </div>
+</div>
+
+<div class="ov" id="pin" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pinH">
+    <div class="h" id="pinH" style="font-size:28px">Pincode</div>
+    <div class="s" id="pinHint"></div>
+    <div class="dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+    <div class="pin-err" id="pinErr"></div>
+    <div class="pad" id="pad"></div>
+    <div class="row" style="margin-top:14px"><button class="btn ghost sm" id="pinCancel">Annuleren</button></div>
+  </div>
+</div>
+
+<div class="ov" id="settings" hidden>
+  <div class="st">
+    <div class="st-top">
+      <h2>Instellingen</h2>
+      <div class="fr">
+        <button class="btn ghost sm" id="stCancel">Annuleren</button>
+        <button class="btn mat sm" id="stSave">Opslaan</button>
+      </div>
+    </div>
+    <div class="st-tabs" id="stTabs" role="tablist"></div>
+    <div id="stBody"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+/* ---------- basis ---------- */
+const KEY = 'dagritme.v1';
+const WD_ORDER = [1,2,3,4,5,6,0];
+const WD = ['zo','ma','di','wo','do','vr','za'];
+const WD_LONG = ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
+const MONTHS = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+const ICONS = ['👕','🥣','🪥','🎒','🧺','💡','🚪','📚','🤸','🍎','💧','🛏️','🧦','👟','🚿','🍽️','✏️','⏰','🧴','📱','🐶','🎵','🧹','🥤'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2,9);
+const clone = o => JSON.parse(JSON.stringify(o));
+const hm = s => { const m = /^(\d{1,2}):(\d{2})/.exec(s||''); return m ? (+m[1])*60 + (+m[2]) : 0; };
+const fmtHM = mins => { mins = ((Math.round(mins) % 1440) + 1440) % 1440; return String(Math.floor(mins/60)).padStart(2,'0') + ':' + String(mins%60).padStart(2,'0'); };
+const dk = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+const nowMin = d => d.getHours()*60 + d.getMinutes() + d.getSeconds()/60;
+const ALERTS = [['both','Geluid + knipperen'],['sound','Alleen geluid'],['visual','Alleen knipperen']];
+const alertOf = it => (it && ALERTS.some(a => a[0] === it.alert)) ? it.alert : 'both';
+const wantSound = it => alertOf(it) !== 'visual';
+const wantFlash = it => alertOf(it) !== 'sound';
+const CHECK = '<svg viewBox="0 0 24 24" width="60%" height="60%" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const STAR = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" fill="${on?'var(--star)':'none'}" stroke="${on?'var(--star)':'var(--line)'}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+
+function defaults(){ return {
+  name:'', pin:'1234', volume:0.7, maxSnooze:1, flash:true,
+  night:{on:true, from:'21:30', to:'06:30'},
+  dayparts:[
+    {id:'dp1', name:'Ochtend', start:'06:30', end:'09:00', days:[0,1,2,3,4,5,6]},
+    {id:'dp4', name:'Middag', start:'12:00', end:'18:00', days:[0,6]},
+    {id:'dp2', name:'Na school', start:'15:00', end:'18:00', days:[1,2,3,4,5]},
+    {id:'dp3', name:'Avond', start:'18:00', end:'22:00', days:[0,1,2,3,4,5,6]}],
+  routines:[
+    {id:'r1', dp:'dp1', icon:'👕', label:'Aankleden', days:[1,2,3,4,5]},
+    {id:'r2', dp:'dp1', icon:'🥣', label:'Ontbijten', days:[1,2,3,4,5]},
+    {id:'r3', dp:'dp1', icon:'🪥', label:'Tanden poetsen', days:[1,2,3,4,5]},
+    {id:'r4', dp:'dp1', icon:'💡', label:'Licht uit op je kamer', days:[1,2,3,4,5]},
+    {id:'r5', dp:'dp2', icon:'🧺', label:'Kleren van vandaag in de wasmand', days:[1,2,3,4,5]},
+    {id:'r11', dp:'dp4', icon:'🧺', label:'Kleren van gisteren in de wasmand', days:[0,6]},
+    {id:'r6', dp:'dp2', icon:'📚', label:'Huiswerk in je planner bekijken', days:[1,2,3,4,5]},
+    {id:'r7', dp:'dp3', icon:'🤸', label:'Turntas leeg in de wasmand', days:[1,3,5]},
+    {id:'r8', dp:'dp3', icon:'👕', label:'Schone was inruimen', days:[0]},
+    {id:'r9', dp:'dp3', icon:'🎒', label:'Schooltas klaarzetten voor morgen', days:[0,1,2,3,4]},
+    {id:'r10', dp:'dp3', icon:'🚪', label:'Licht uit en deur dicht', days:[0,1,2,3,4,5,6]}],
+  events:[
+    {id:'e1', icon:'🎒', name:'School', days:[1,2,3,4,5], leave:'08:00',
+      steps:[{id:'s1', label:'Tas, lunch en bidon pakken', min:20},{id:'s2', label:'Schoenen en jas aan', min:5}]},
+    {id:'e2', icon:'🤸', name:'Turnen', days:[1,3,5], leave:'17:15',
+      steps:[{id:'s3', label:'Turntas inpakken', min:30},{id:'s4', label:'Iets eten en drinken', min:20},{id:'s5', label:'Schoenen en jas aan', min:5}]}],
+  reminders:[
+    {id:'m1', text:'Gymkleren mee voor school', days:[2,4]},
+    {id:'m2', text:'Turnpakje en bidon in je tas', days:[1,3,5]}],
+  reward:{stars:5, text:'Zelf kiezen wat we vrijdag eten'}
+};}
+
+let state;
+function load(){
+  try { const r = localStorage.getItem(KEY); if (r) { const s = JSON.parse(r); if (s && s.cfg) return s; } } catch(e){}
+  return {cfg:defaults(), progress:{}, configured:false, weekParty:{}};
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+state = load();
+state.progress = state.progress || {}; state.weekParty = state.weekParty || {};
+function migrate(c){ if (c.maxSnooze == null) c.maxSnooze = 1; if (c.flash == null) c.flash = true; (c.dayparts||[]).forEach(p => { if (!Array.isArray(p.days)) p.days = [0,1,2,3,4,5,6]; }); }
+migrate(state.cfg);
+
+function prune(){
+  const cut = new Date(); cut.setDate(cut.getDate()-28); const ck = dk(cut);
+  Object.keys(state.progress).forEach(k => { if (k < ck) delete state.progress[k]; });
+}
+function prog(key){ return state.progress[key] || (state.progress[key] = {done:{}, left:{}}); }
+
+/* ---------- logica ---------- */
+const cfg = () => state.cfg;
+const onDay = (item, dow) => (item.days||[]).includes(dow);
+const dpOn = (dp, dow) => !Array.isArray(dp.days) || dp.days.includes(dow);
+function dayTaskIds(d){
+  const dow = d.getDay(); const ids = [];
+  cfg().routines.forEach(r => { if (onDay(r,dow) && cfg().dayparts.some(p=>p.id===r.dp && dpOn(p,dow))) ids.push(r.id); });
+  cfg().reminders.forEach(m => { if (onDay(m,dow)) ids.push('m:'+m.id); });
+  return ids;
+}
+function dayComplete(d){
+  const ids = dayTaskIds(d); if (!ids.length) return false;
+  const p = state.progress[dk(d)]; if (!p) return false;
+  return ids.every(id => p.done[id]);
+}
+function mondayOf(d){ const m = new Date(d); const off = (m.getDay()+6)%7; m.setDate(m.getDate()-off); m.setHours(12,0,0,0); return m; }
+function weekStars(d){
+  const m = mondayOf(d); let n = 0;
+  for (let i=0;i<7;i++){ const x = new Date(m); x.setDate(m.getDate()+i); if (dk(x) <= dk(d) && dayComplete(x)) n++; }
+  return n;
+}
+function currentDaypart(now){
+  const t = nowMin(now); const dps = cfg().dayparts.filter(p=>dpOn(p,now.getDay())).sort((a,b)=>hm(a.start)-hm(b.start));
+  if (!dps.length) return {dp:null, now:false};
+  const cur = dps.find(p => t >= hm(p.start) && t < hm(p.end)); if (cur) return {dp:cur, now:true};
+  const next = dps.find(p => hm(p.start) > t); if (next) return {dp:next, now:false};
+  return {dp:dps[dps.length-1], now:false};
+}
+function agendaList(){ return Array.isArray(cfg().agenda) ? cfg().agenda : []; }
+function agEvent(a){ return {id:'ag_'+a.id, icon:a.icon||'', name:a.title||'Afspraak', leave:a.leave, steps:Array.isArray(a.steps)?a.steps:[], alert:a.alert, days:[]}; }
+function eventsOn(d){
+  const dow = d.getDay(), k = dk(d);
+  return cfg().events.filter(e => onDay(e,dow)).concat(agendaList().filter(a => a.date===k && a.leave).map(agEvent)).sort((a,b)=>hm(a.leave)-hm(b.leave));
+}
+function todayEvents(now){ return eventsOn(now); }
+function parseDate(s){ const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s||''); return m ? new Date(+m[1], +m[2]-1, +m[3], 12) : null; }
+function nextEventLater(now){
+  for (let i=1;i<=7;i++){
+    const d = new Date(now); d.setDate(d.getDate()+i);
+    const evs = eventsOn(d);
+    if (evs.length) return {ev:evs[0], d, i};
+  }
+  return null;
+}
+function inNight(now){
+  const n = cfg().night; if (!n || !n.on) return false;
+  const t = nowMin(now), f = hm(n.from), to = hm(n.to);
+  return f < to ? (t>=f && t<to) : (t>=f || t<to);
+}
+function fmtLeft(mins){
+  if (mins >= 60){ const h = Math.floor(mins/60), m = Math.floor(mins%60); return h + ' u ' + String(m).padStart(2,'0'); }
+  if (mins >= 10) return Math.floor(mins) + ' min';
+  const s = Math.max(0, Math.floor(mins*60)); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
+}
+
+/* ---------- geluid ---------- */
+let ac = null;
+function unlockAudio(){
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const b = ac.createBuffer(1,1,22050), s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0);
+  } catch(e){}
+}
+function tone(freq, at, dur, type, vol){
+  if (!ac) return;
+  const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  const v = Math.max(0.0002, (vol ?? 1) * cfg().volume * 0.45);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t+0.012); g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur+0.03);
+}
+function beep(){ unlockAudio(); [0,0.2,0.4].forEach(a => tone(1760, a, 0.12, 'square', 0.8)); }
+function alarmBurst(){ unlockAudio(); for (let i=0;i<4;i++){ tone(i%2?660:990, i*0.28, 0.24, 'square', 1); } }
+function chime(){ unlockAudio(); [523,659,784,1047].forEach((f,i)=> tone(f, i*0.13, 0.5, 'sine', 0.9)); }
+let flashTimer = null;
+function flash3(force){
+  if (!force && !cfg().flash) return;
+  const f = $('flash'); let n = 0; clearInterval(flashTimer);
+  flashTimer = setInterval(() => { f.classList.toggle('on'); if (++n >= 6){ clearInterval(flashTimer); f.classList.remove('on'); } }, 170);
+}
+let alarmTimer = null;
+function startAlarm(){ stopAlarm(); alarmBurst(); alarmTimer = setInterval(alarmBurst, 1500); }
+function stopAlarm(){ if (alarmTimer){ clearInterval(alarmTimer); alarmTimer = null; } }
+
+/* ---------- scherm wakker ---------- */
+let wakeLock = null;
+async function keepAwake(){ try { if ('wakeLock' in navigator && document.visibilityState==='visible') { wakeLock = await navigator.wakeLock.request('screen'); } } catch(e){} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState==='visible') keepAwake(); });
+
+/* ---------- render: hoofdscherm ---------- */
+let userTab = null, userTabAt = 0;
+
+function renderTop(now){
+  const h = now.getHours();
+  const g = h < 6 ? 'Goedenacht' : h < 12 ? 'Goedemorgen' : h < 18 ? 'Goedemiddag' : 'Goedenavond';
+  $('greet').textContent = g + (cfg().name ? ', ' + cfg().name : '') ;
+  $('example').hidden = !!state.configured;
+}
+function renderClock(now){
+  $('time').textContent = fmtHM(now.getHours()*60+now.getMinutes());
+  $('date').textContent = WD_LONG[now.getDay()] + ' ' + now.getDate() + ' ' + MONTHS[now.getMonth()];
+}
+
+function renderCount(now){
+  const t = nowMin(now), key = dk(now), p = prog(key);
+  const evs = todayEvents(now).filter(e => !p.left[e.id] && t < hm(e.leave) + 45);
+  const el = $('count');
+  if (!evs.length){
+    const nx = nextEventLater(now);
+    const when = nx ? (nx.i===1 ? 'Morgen' : WD_LONG[nx.d.getDay()].replace(/^./,c=>c.toUpperCase())) + ' om ' + esc(nx.ev.leave) + ': ' + esc(nx.ev.name) : 'Nog niets gepland.';
+    el.innerHTML = `<div class="lbl">Tot vertrek</div><div class="ev">Geen vertrek meer vandaag</div><div class="none">${when}</div>`;
+    return;
+  }
+  const ev = evs[0], leave = hm(ev.leave);
+  const maxStep = Math.max(0, ...ev.steps.map(s=>+s.min||0));
+  const win = Math.max(60, maxStep + 10), startW = leave - win;
+  const left = leave - t;
+  const frac = Math.min(1, Math.max(0, left / win));
+  const late = left <= 0;
+  const steps = ev.steps.slice().sort((a,b)=>b.min-a.min);
+  const activeStep = steps.filter(s => t >= leave - s.min && t < leave && !p.done['s:'+ev.id+':'+s.id]).pop();
+  const marks = steps.map(s => {
+    const ok = p.done['s:'+ev.id+':'+s.id];
+    const x = Math.min(100, Math.max(0, (s.min / win) * 100));
+    return `<i class="mk${ok?' ok':''}" style="left:${x.toFixed(2)}%"></i>`;
+  }).join('');
+  el.innerHTML = `
+    <div class="lbl">Tot vertrek</div>
+    <div class="head">
+      <div class="ev">${esc(ev.icon||'')} ${esc(ev.name)}<small class="num">Vertrek om ${esc(ev.leave)}</small></div>
+      <div class="left-t num" id="leftT">${late ? 'Nu!' : fmtLeft(left)}</div>
+    </div>
+    <div class="beam${left<=10?' late':''}" role="progressbar" aria-label="Tijd tot vertrek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(frac*100)}">
+      <div class="fill" id="beamFill" style="width:${(frac*100).toFixed(2)}%"></div>${marks}
+    </div>
+    ${steps.length ? `<ul class="steps">${steps.map(s => {
+      const id = 's:'+ev.id+':'+s.id, ok = !!p.done[id];
+      const cls = ok ? 'ok' : (activeStep && activeStep.id===s.id ? 'now' : '');
+      return `<li class="${cls}"><button data-toggle="${esc(id)}"><span class="t num">${fmtHM(leave - s.min)}</span><span class="l">${esc(s.label)}</span><span class="ck">${ok?CHECK:''}</span></button></li>`;
+    }).join('')}</ul>` : ''}`;
+}
+
+function updateCountdown(now){
+  const leftT = $('leftT'), fill = $('beamFill'); if (!leftT || !fill) return;
+  const evs = todayEvents(now).filter(e => !prog(dk(now)).left[e.id] && nowMin(now) < hm(e.leave) + 45);
+  if (!evs.length) return;
+  const ev = evs[0], leave = hm(ev.leave), maxStep = Math.max(0, ...ev.steps.map(s=>+s.min||0));
+  const win = Math.max(60, maxStep + 10), left = leave - nowMin(now);
+  leftT.textContent = left <= 0 ? 'Nu!' : fmtLeft(left);
+  fill.style.width = (Math.min(1, Math.max(0, left / win))*100).toFixed(2) + '%';
+  fill.parentElement.classList.toggle('late', left <= 10);
+}
+
+function renderAgenda(now){
+  const t = nowMin(now), p = prog(dk(now));
+  const evs = todayEvents(now);
+  $('agenda').innerHTML = evs.map(e => {
+    const past = p.left[e.id] || t > hm(e.leave) + 45;
+    return `<div class="a${past?' past':''}"><span class="num">${esc(e.leave)}</span>${esc(e.icon||'')} ${esc(e.name)}</div>`;
+  }).join('');
+}
+
+function renderAgList(now){
+  const today = parseDate(dk(now)), end = new Date(today); end.setDate(end.getDate()+14);
+  const tk = dk(today), ek = dk(end);
+  const items = agendaList().filter(a => a.date && a.date >= tk && a.date <= ek)
+    .sort((a,b) => (a.date + (a.time||a.leave||'')).localeCompare(b.date + (b.time||b.leave||''))).slice(0,4);
+  const head = '<button class="agh" id="aghBtn" aria-label="Agenda openen"><span>Agenda</span><span class="plus">+ Toevoegen</span></button>';
+  if (!items.length){ $('agl').innerHTML = head + '<div class="empty" style="padding:4px 0">Nog niets gepland.</div>'; return; }
+  $('agl').innerHTML = head + items.map(a => {
+    const d = parseDate(a.date), diff = Math.round((d - today) / 86400000);
+    const lbl = diff===0 ? 'Vandaag' : diff===1 ? 'Morgen' : WD_LONG[d.getDay()].replace(/^./,c=>c.toUpperCase()) + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
+    const tm = a.time || a.leave || '';
+    return `<div class="ag${diff===0?' today':''}"><span class="when num">${lbl}${tm ? ' · ' + esc(tm) : ''}</span><span class="what">${esc(a.icon||'')} ${esc(a.title||'')}</span></div>`;
+  }).join('');
+}
+
+function renderTasks(now){
+  const key = dk(now), p = prog(key), dow = now.getDay();
+  const dps = cfg().dayparts.filter(p=>dpOn(p,dow)).sort((a,b)=>hm(a.start)-hm(b.start));
+  const cur = currentDaypart(now);
+  if (userTab && (Date.now() - userTabAt > 90000 || !dps.some(d=>d.id===userTab))) userTab = null;
+  const sel = userTab || (cur.dp && cur.dp.id);
+  $('tabs').innerHTML = dps.map(dp => {
+    const items = cfg().routines.filter(r => r.dp===dp.id && onDay(r,dow));
+    const done = items.filter(r => p.done[r.id]).length;
+    const isNow = cur.now && cur.dp && cur.dp.id===dp.id;
+    return `<button class="tab" role="tab" aria-selected="${dp.id===sel}" data-tab="${esc(dp.id)}">${esc(dp.name)}<span class="n num">${done}/${items.length}</span>${isNow?'<span class="nu">Nu</span>':''}</button>`;
+  }).join('');
+  const items = cfg().routines.filter(r => r.dp===sel && onDay(r,dow));
+  $('tasks').innerHTML = items.length ? items.map(r => {
+    const ok = !!p.done[r.id];
+    return `<li><button class="task${ok?' ok':''}" data-toggle="${esc(r.id)}" aria-pressed="${ok}"><span class="ic">${esc(r.icon||'')}</span><span class="l">${esc(r.label)}</span><span class="ck">${CHECK}</span></button></li>`;
+  }).join('') : `<li class="empty">${dps.length ? 'Niets te doen in dit dagdeel vandaag.' : 'Vandaag geen dagdelen ingesteld.'}</li>`;
+  const rms = cfg().reminders.filter(m => onDay(m,dow));
+  $('remind').innerHTML = rms.length ? `<h3>Denk aan vandaag</h3>` + rms.map(m => {
+    const id = 'm:'+m.id, ok = !!p.done[id];
+    return `<button class="rm${ok?' ok':''}" data-toggle="${esc(id)}" aria-pressed="${ok}"><span class="l">${esc(m.text)}</span><span class="ck">${CHECK}</span></button>`;
+  }).join('') : '';
+}
+
+function renderWeek(now){
+  const m = mondayOf(now), today = dk(now);
+  let cells = '';
+  for (let i=0;i<7;i++){
+    const x = new Date(m); x.setDate(m.getDate()+i); const k = dk(x);
+    const on = k <= today && dayComplete(x);
+    cells += `<div class="d${k===today?' today':''}" style="${k>today?'opacity:.45':''}"><span class="dn">${WD[x.getDay()]}</span>${STAR(on)}</div>`;
+  }
+  const n = weekStars(now), need = Math.max(1, Math.min(7, +cfg().reward.stars || 5));
+  const pips = Array.from({length:need}, (_,i)=>`<i class="pip${i<n?' on':''}"></i>`).join('');
+  const msg = n >= need ? 'Beloning verdiend!' : (need - n) + (need-n===1 ? ' ster' : ' sterren') + ' te gaan';
+  $('week').innerHTML = `<div class="days">${cells}</div>
+    <div class="reward"><div class="rt">${esc(cfg().reward.text || 'Weekbeloning')}</div><div class="rs num">${n} van ${need} sterren · ${msg}</div><div class="pips">${pips}</div></div>`;
+}
+
+function renderAll(){
+  const now = new Date();
+  renderTop(now); renderClock(now); renderCount(now); renderAgenda(now); renderAgList(now); renderTasks(now); renderWeek(now);
+  $('dim').classList.toggle('on', inNight(now));
+}
+
+/* ---------- afvinken + beloning ---------- */
+function toggle(id){
+  const now = new Date(), key = dk(now), p = prog(key);
+  const before = dayComplete(now);
+  if (p.done[id]) delete p.done[id]; else p.done[id] = true;
+  save();
+  const after = dayComplete(now);
+  renderAll();
+  if (!before && after) celebrate(now);
+}
+function celebrate(now){
+  const n = weekStars(now), need = Math.max(1, Math.min(7, +cfg().reward.stars || 5));
+  const wk = dk(mondayOf(now));
+  const weekNow = n >= need && !state.weekParty[wk];
+  if (weekNow){ state.weekParty[wk] = true; save(); }
+  $('partyK').textContent = weekNow ? 'Weekbeloning verdiend' : 'Ster verdiend';
+  $('partyH').textContent = weekNow ? 'Je hebt je beloning verdiend!' : 'Alles gelukt vandaag!';
+  $('partyStars').textContent = '★'.repeat(n);
+  $('partyS').textContent = weekNow ? (cfg().reward.text || '') : (n >= need ? 'Je beloning heb je al binnen deze week.' : n + ' van ' + need + ' sterren deze week. Nog ' + (need-n) + ' te gaan voor: ' + (cfg().reward.text || 'je beloning'));
+  $('party').hidden = false;
+  chime(); if (weekNow) setTimeout(chime, 700);
+  confetti(weekNow ? 260 : 140);
+}
+$('partyOk').onclick = () => { $('party').hidden = true; };
+
+function confetti(count){
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = $('confetti'), ctx = c.getContext('2d'); const dpr = window.devicePixelRatio || 1;
+  c.width = innerWidth*dpr; c.height = innerHeight*dpr; ctx.scale(dpr,dpr);
+  const cs = getComputedStyle(document.documentElement);
+  const cols = ['--star','--coral','--mat','--done'].map(v=>cs.getPropertyValue(v).trim() || '#f2b705');
+  const ps = Array.from({length:count}, () => ({x:innerWidth/2 + (Math.random()-.5)*innerWidth*.3, y:innerHeight*.35, vx:(Math.random()-.5)*14, vy:-Math.random()*14-4, r:Math.random()*6+4, c:cols[Math.floor(Math.random()*cols.length)], a:Math.random()*6, va:(Math.random()-.5)*.3}));
+  const t0 = performance.now();
+  (function frame(t){
+    const el = t - t0; ctx.clearRect(0,0,innerWidth,innerHeight);
+    ps.forEach(p => { p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2); ctx.restore(); });
+    if (el < 3200 && !$('party').hidden) requestAnimationFrame(frame); else ctx.clearRect(0,0,innerWidth,innerHeight);
+  })(t0);
+}
+
+/* ---------- tussenstappen + alarm ---------- */
+const snooze = {};  // key -> tijdstempel ms
+const fired = {};   // key -> true (piep al gegeven)
+let stepOpen = null, alarmOpen = null;
+
+function checkTriggers(now){
+  if (!$('start').hidden || !$('settings').hidden || !$('pin').hidden) return;
+  const t = nowMin(now), key = dk(now), p = prog(key);
+  for (const ev of todayEvents(now)){
+    const leave = hm(ev.leave);
+    if (!p.left[ev.id] && t >= leave && t < leave + 45){
+      if (alarmOpen !== ev.id) openAlarm(ev);
+      return;
+    }
+  }
+  if (alarmOpen) return;
+  for (const ev of todayEvents(now)){
+    const leave = hm(ev.leave); if (p.left[ev.id]) continue;
+    const steps = ev.steps.slice().sort((a,b)=>b.min-a.min);
+    for (const s of steps){
+      const id = 's:'+ev.id+':'+s.id, k = key+'|'+id, st = leave - s.min;
+      if (t >= st && t < leave && !p.done[id] && !(snooze[k] > Date.now())){
+        if (stepOpen !== k){
+          openStep(ev, s, k);
+          if (!fired[k] || snooze[k]) { if (wantSound(ev)) beep(); if (wantFlash(ev)) flash3(); fired[k] = true; delete snooze[k]; }
+        }
+        return;
+      }
+    }
+  }
+  if (noteOpen && p.done[noteOpen]) closeNote();
+  for (const n of noteItems(now)){
+    const st = hm(n.at);
+    if (t >= st && t < st + 30 && !p.done[n.id] && !(p.al && p.al[n.id])){
+      if (noteOpen !== n.id) openNote(n, key);
+      return;
+    }
+  }
+}
+function openStep(ev, s, k){
+  closeNote();
+  stepOpen = k;
+  $('stepK').textContent = (ev.icon ? ev.icon + ' ' : '') + ev.name;
+  $('stepH').textContent = s.label;
+  const id = 's:'+ev.id+':'+s.id, p = prog(dk(new Date()));
+  const used = (p.snz && p.snz[id]) || 0, max = Math.max(0, parseInt(cfg().maxSnooze,10) || 0);
+  const roomLeft = hm(ev.leave) - nowMin(new Date());
+  const canSnooze = used < max && roomLeft > 3.5;
+  const later = $('stepLater'); later.hidden = !canSnooze;
+  later.textContent = 'Over 3 minuten' + (max - used > 1 ? ' (nog ' + (max - used) + '×)' : ' (laatste keer)');
+  $('stepNote').textContent = canSnooze ? '' : (max === 0 ? '' : (used >= max ? 'Uitstellen kan niet meer. Doe het nu.' : 'Te weinig tijd om uit te stellen. Doe het nu.'));
+  updateStepSub();
+  $('step').hidden = false;
+}
+function updateStepSub(){
+  if (!stepOpen) return;
+  const evId = stepOpen.split('|')[1].split(':')[1];
+  const ev = todayEvents(new Date()).find(e=>e.id===evId); if (!ev) return;
+  const left = hm(ev.leave) - nowMin(new Date());
+  $('stepS').textContent = 'Nog ' + fmtLeft(Math.max(0,left)) + ' tot vertrek (' + ev.leave + ')';
+}
+function closeStep(){ $('step').hidden = true; stepOpen = null; }
+$('stepDone').onclick = () => { if (!stepOpen) return; const id = stepOpen.split('|')[1]; closeStep(); toggleIfNot(id); };
+$('stepLater').onclick = () => {
+  if (!stepOpen) return;
+  const id = stepOpen.split('|')[1], p = prog(dk(new Date()));
+  p.snz = p.snz || {}; p.snz[id] = (p.snz[id] || 0) + 1; save();
+  snooze[stepOpen] = Date.now() + 3*60000; closeStep();
+};
+function toggleIfNot(id){ const p = prog(dk(new Date())); if (!p.done[id]) toggle(id); }
+
+/* ---------- meldingen bij routines en herinneringen ---------- */
+let noteOpen = null; const noteFired = {};
+function noteItems(now){
+  const dow = now.getDay(), list = [];
+  cfg().routines.forEach(r => { if (r.at && onDay(r,dow) && cfg().dayparts.some(d => d.id===r.dp && dpOn(d,dow))) list.push({id:r.id, at:r.at, text:r.label, icon:r.icon, item:r}); });
+  cfg().reminders.forEach(m => { if (m.at && onDay(m,dow)) list.push({id:'m:'+m.id, at:m.at, text:m.text, icon:'', item:m}); });
+  agendaList().forEach(a => { if (a.at && a.date===dk(now)) list.push({id:'a:'+a.id, at:a.at, text:(a.time ? a.time + ' ' : '') + (a.title||''), icon:a.icon, item:a}); });
+  return list.sort((a,b) => hm(a.at) - hm(b.at));
+}
+function openNote(n, key){
+  noteOpen = n.id;
+  $('noteH').textContent = (n.icon ? n.icon + ' ' : '') + n.text;
+  $('note').hidden = false;
+  const k = key + '|' + n.id;
+  if (!noteFired[k]){ noteFired[k] = true; if (wantSound(n.item)) beep(); if (wantFlash(n.item)) flash3(); }
+}
+function closeNote(){ $('note').hidden = true; noteOpen = null; }
+function ackNote(){ const p = prog(dk(new Date())); p.al = p.al || {}; if (noteOpen) p.al[noteOpen] = true; save(); }
+$('noteOk').onclick = () => { if (!noteOpen) return; ackNote(); closeNote(); };
+$('noteDone').onclick = () => { if (!noteOpen) return; const id = noteOpen; ackNote(); closeNote(); toggleIfNot(id); };
+
+/* ---------- agenda op het bord ---------- */
+let agDel = null;
+function agWhen(a){
+  const today = parseDate(dk(new Date())), d = parseDate(a.date); if (!d) return '';
+  const diff = Math.round((d - today) / 86400000);
+  const lbl = diff===0 ? 'Vandaag' : diff===1 ? 'Morgen' : WD_LONG[d.getDay()].replace(/^./,c=>c.toUpperCase()) + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
+  const tm = a.time || a.leave || '';
+  return lbl + (tm ? ' · ' + tm : '');
+}
+function openAgenda(){
+  agDel = null; $('agfD').value = dk(new Date()); $('agfT').value = ''; $('agfW').value = ''; $('agfErr').textContent = '';
+  renderAgOv(); $('agov').hidden = false;
+}
+function renderAgOv(){
+  const today = dk(new Date());
+  const items = agendaList().filter(a => (a.date||'') >= today)
+    .sort((a,b) => (a.date + (a.time||a.leave||'')).localeCompare(b.date + (b.time||b.leave||'')));
+  $('agList').innerHTML = items.length ? items.map(a => `<div class="agrow"><div class="agtx"><span class="when num">${esc(agWhen(a))}</span><span class="what">${esc(a.icon||'')} ${esc(a.title||'')}</span></div>` +
+    (agDel === a.id ? `<button class="btn coral sm" data-agdel-yes="${esc(a.id)}">Ja, verwijderen</button><button class="btn ghost sm" data-agdel-no="1">Nee</button>`
+                    : `<button class="x" data-agdel="${esc(a.id)}" aria-label="Verwijderen">✕</button>`) + '</div>').join('')
+    : '<p class="help">Nog geen afspraken gepland.</p>';
+}
+$('agForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const d = $('agfD').value, w = $('agfW').value.trim(), t = $('agfT').value;
+  if (!d || !w){ $('agfErr').textContent = 'Vul een datum en wat er is in.'; return; }
+  if (!Array.isArray(state.cfg.agenda)) state.cfg.agenda = [];
+  state.cfg.agenda.push({id:uid(), date:d, icon:'', title:w, time:t, at:'', leave:'', steps:[]});
+  save(); $('agfW').value = ''; $('agfT').value = ''; $('agfErr').textContent = '';
+  renderAgOv(); renderAll();
+});
+$('agList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.agdel){ agDel = b.dataset.agdel; renderAgOv(); }
+  else if (b.dataset.agdelYes){ state.cfg.agenda = agendaList().filter(a => a.id !== b.dataset.agdelYes); save(); agDel = null; renderAgOv(); renderAll(); }
+  else if (b.dataset.agdelNo){ agDel = null; renderAgOv(); }
+});
+$('agClose').onclick = () => { $('agov').hidden = true; };
+
+function openAlarm(ev){
+  closeStep(); closeNote(); alarmOpen = ev.id;
+  $('alarmH').textContent = 'Vertrekken naar ' + ev.name;
+  $('alarm').hidden = false; $('alarm').classList.add('on'); $('alarm').classList.toggle('flash', !!cfg().flash && wantFlash(ev));
+  if (wantSound(ev)) startAlarm();
+}
+function closeAlarm(){
+  const p = prog(dk(new Date())); if (alarmOpen) p.left[alarmOpen] = true; save();
+  stopAlarm(); alarmOpen = null; $('alarm').hidden = true; $('alarm').classList.remove('on','flash'); renderAll();
+}
+$('goBtn').onclick = closeAlarm;
+$('skipBtn').onclick = closeAlarm;
+
+/* ---------- interactie hoofdscherm ---------- */
+document.addEventListener('click', e => {
+  if (e.target.closest('#aghBtn')) { openAgenda(); return; }
+  const tg = e.target.closest('[data-toggle]'); if (tg && !$('settings').contains(tg)) { toggle(tg.dataset.toggle); return; }
+  const tb = e.target.closest('[data-tab]'); if (tb) { userTab = tb.dataset.tab; userTabAt = Date.now(); renderTasks(new Date()); }
+});
+$('startBtn').onclick = () => { unlockAudio(); keepAwake(); $('start').hidden = true; renderAll(); };
+
+/* ---------- tik-lus ---------- */
+let lastMin = -1, lastDay = dk(new Date());
+function tick(){
+  const now = new Date();
+  renderClock(now);
+  if (dk(now) !== lastDay){ lastDay = dk(now); prune(); save(); userTab = null; renderAll(); }
+  if (now.getMinutes() !== lastMin){ lastMin = now.getMinutes(); renderAll(); }
+  else {
+    updateCountdown(now);
+  }
+  checkTriggers(now); updateStepSub();
+}
+
+/* ---------- pincode ---------- */
+let pinBuf = '';
+function openPin(){
+  pinBuf = ''; $('pinErr').textContent = '';
+  $('pinHint').textContent = state.configured ? 'Voor ouders' : 'Standaard pincode: 1234';
+  drawPin(); $('pin').hidden = false;
+}
+function drawPin(){ [...$('pinDots').children].forEach((d,i)=>d.classList.toggle('on', i < pinBuf.length)); }
+$('pad').innerHTML = [1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k => k==='' ? '<span></span>' : `<button data-k="${k}" aria-label="${k==='⌫'?'Wissen':k}">${k}</button>`).join('');
+$('pad').onclick = e => {
+  const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k;
+  if (k === '⌫') pinBuf = pinBuf.slice(0,-1); else if (pinBuf.length < 4) pinBuf += k;
+  drawPin();
+  if (pinBuf.length === 4){
+    if (pinBuf === String(cfg().pin || '1234')) { $('pin').hidden = true; openSettings(); }
+    else { $('pinErr').textContent = 'Onjuiste pincode'; pinBuf = ''; setTimeout(drawPin, 250); }
+  }
+};
+$('pinCancel').onclick = () => { $('pin').hidden = true; };
+$('gear').onclick = openPin;
+
+/* ---------- instellingen ---------- */
+let draft = null, stTab = 'algemeen', iconOpen = null, confirmReset = false;
+const ST_TABS = [['algemeen','Algemeen'],['dagdelen','Dagdelen'],['routines','Routines'],['afspraken','Afspraken'],['herinneringen','Herinneringen'],['agenda','Agenda'],['beloning','Beloning'],['backup','Back-up']];
+
+function openSettings(){ draft = clone(cfg()); stTab = 'algemeen'; iconOpen = null; confirmReset = false; renderSettings(); $('settings').hidden = false; $('settings').scrollTop = 0; }
+function closeSettings(){ $('settings').hidden = true; draft = null; renderAll(); }
+$('stCancel').onclick = closeSettings;
+$('stSave').onclick = () => {
+  if (!/^\d{4}$/.test(String(draft.pin))) { stTab='algemeen'; renderSettings(); const m=$('pinMsg'); if(m) m.textContent='De pincode moet uit 4 cijfers bestaan.'; return; }
+  draft.events.forEach(e => e.steps.forEach(s => { s.min = Math.max(1, Math.min(240, parseInt(s.min,10) || 5)); }));
+  draft.maxSnooze = Math.max(0, Math.min(5, parseInt(draft.maxSnooze,10) || 0));
+  if (Array.isArray(draft.agenda)) draft.agenda.forEach(a => (a.steps||[]).forEach(s => { s.min = Math.max(1, Math.min(240, parseInt(s.min,10) || 5)); }));
+  draft.reward.stars = Math.max(1, Math.min(7, parseInt(draft.reward.stars,10) || 5));
+  state.cfg = draft; state.configured = true; save(); closeSettings();
+};
+
+function alertSelect(path, val, id){
+  const cur = alertOf({alert:val});
+  return `<label class="f"><span>Melding</span><select id="${id}" data-bind="${path}">${ALERTS.map(([k,l]) => `<option value="${k}"${k===cur?' selected':''}>${l}</option>`).join('')}</select></label>`;
+}
+function atField(path, val, id){
+  return `<label class="f"><span>Melding om</span><input type="time" id="${id}" data-bind="${path}" value="${esc(val||'')}"></label>` +
+    (val ? `<button class="btn ghost sm" data-act="clr" data-path="${path}">Geen melding</button>` : '');
+}
+function wdButtons(path, days){
+  return `<div class="wd" role="group" aria-label="Dagen">${WD_ORDER.map(d => `<button data-act="day" data-path="${path}" data-day="${d}" aria-pressed="${(days||[]).includes(d)}">${WD[d]}</button>`).join('')}</div>`;
+}
+function iconBtn(path, val){
+  const open = iconOpen === path;
+  return `<button class="icb" data-act="icon" data-path="${path}" aria-label="Icoon kiezen">${esc(val||'＋')}</button>` +
+    (open ? `<div class="iconpick">${ICONS.map(ic=>`<button data-act="seticon" data-path="${path}" data-val="${ic}">${ic}</button>`).join('')}<button data-act="seticon" data-path="${path}" data-val="" aria-label="Geen icoon">∅</button></div>` : '');
+}
+function renderSettings(){
+  $('stTabs').innerHTML = ST_TABS.map(([k,l]) => `<button role="tab" data-st="${k}" aria-selected="${k===stTab}">${l}</button>`).join('');
+  const d = draft; let h = '';
+  if (stTab === 'algemeen'){
+    h = `<div class="box"><h3>Bord</h3>
+      <div class="fr"><label class="f grow" style="flex:1 1 240px"><span>Naam van je dochter</span><input type="text" id="s-name" data-bind="name" value="${esc(d.name)}" placeholder="Voor de begroeting"></label>
+      <label class="f"><span>Pincode (4 cijfers)</span><input type="text" inputmode="numeric" maxlength="4" id="s-pin" data-bind="pin" value="${esc(d.pin)}" style="width:110px"></label></div>
+      <div class="err-msg" id="pinMsg"></div></div>
+      <div class="box"><h3>Geluid</h3>
+      <div class="fr"><label class="f"><span>Volume</span><input type="range" min="0.1" max="1" step="0.05" id="s-vol" data-bind="volume" data-num="1" value="${d.volume}"></label>
+      <button class="btn ghost sm" data-act="testbeep">Test piep</button><button class="btn ghost sm" data-act="testalarm">Test alarm</button></div>
+      <p class="help">De iPad-knoppen voor volume bepalen ook hoe hard het klinkt. Zet de stille modus uit.</p></div>
+      <div class="box"><h3>Knipperen</h3><p class="help">Bij een tussenstap licht het scherm 3 keer kort paars op. Bij het vertrekalarm wisselt het scherm tussen roze en paars tot ze op "Ik ga!" tikt. Zo valt het ook op zonder geluid. Dit is de hoofdschakelaar: staat hij uit, dan knippert er nooit iets. Per routine, herinnering en afspraak kies je daarnaast of er geluid, knipperen of allebei komt.</p>
+      <div class="fr"><label class="f"><span>Aan</span><input type="checkbox" id="s-flash" data-bind="flash" ${d.flash?'checked':''} style="width:28px;height:28px"></label>
+      <button class="btn ghost sm" data-act="testflash">Test knipperen</button></div></div>
+      <div class="box"><h3>Uitstellen</h3><p class="help">Hoe vaak ze een tussenstap 3 minuten mag uitstellen. Daarna verdwijnt de knop. Vlak voor vertrek kan uitstellen sowieso niet meer.</p>
+      <div class="fr"><label class="f"><span>Keer per stap</span><input type="number" min="0" max="5" id="s-snz" data-bind="maxSnooze" data-num="1" value="${esc(d.maxSnooze ?? 1)}"></label></div></div>
+      <div class="box"><h3>Nachtstand</h3><p class="help">Het scherm wordt 's avonds gedimd zodat het niet fel in de kamer schijnt.</p>
+      <div class="fr"><label class="f"><span>Aan</span><input type="checkbox" id="s-night" data-bind="night.on" ${d.night.on?'checked':''} style="width:28px;height:28px"></label>
+      <label class="f"><span>Van</span><input type="time" id="s-nf" data-bind="night.from" value="${esc(d.night.from)}"></label>
+      <label class="f"><span>Tot</span><input type="time" id="s-nt" data-bind="night.to" value="${esc(d.night.to)}"></label></div></div>`;
+  }
+  if (stTab === 'dagdelen'){
+    h = `<div class="box"><h3>Dagdelen</h3><p class="help">Het dagdeel dat nu loopt staat automatisch groot in beeld. Kies per dagdeel op welke dagen het geldt, bijvoorbeeld "Na school" alleen doordeweeks en "Middag" alleen in het weekend.</p>
+      ${d.dayparts.map((p,i)=>`<div class="item">
+        <input class="grow" type="text" id="dp-n-${p.id}" data-bind="dayparts.${i}.name" value="${esc(p.name)}" aria-label="Naam">
+        <label class="f"><span>Van</span><input type="time" id="dp-s-${p.id}" data-bind="dayparts.${i}.start" value="${esc(p.start)}"></label>
+        <label class="f"><span>Tot</span><input type="time" id="dp-e-${p.id}" data-bind="dayparts.${i}.end" value="${esc(p.end)}"></label>
+        ${wdButtons('dayparts.'+i+'.days', p.days)}
+        <button class="x" data-act="del" data-path="dayparts" data-i="${i}" aria-label="Verwijderen">✕</button></div>`).join('')}
+      <div><button class="btn ghost sm" data-act="add" data-what="daypart">+ Dagdeel toevoegen</button></div></div>`;
+  }
+  if (stTab === 'routines'){
+    h = d.dayparts.map(p => {
+      const list = d.routines.map((r,i)=>({r,i})).filter(o=>o.r.dp===p.id);
+      const dl = (p.days||[]).length===7 ? 'elke dag' : WD_ORDER.filter(x=>(p.days||[]).includes(x)).map(x=>WD[x]).join(' ') || 'geen dagen';
+      return `<div class="box"><h3>${esc(p.name)} <span class="num" style="color:var(--muted);font-family:var(--body);font-size:15px">${esc(p.start)}–${esc(p.end)} · ${dl}</span></h3>
+        <p class="help">Een taak verschijnt alleen op dagen die bij de taak én bij dit dagdeel aan staan. Vul je "Melding om" in, dan krijgt ze op dat tijdstip een melding als de taak nog niet is afgevinkt. Leeg = geen melding.</p>
+        ${list.length ? '' : '<p class="help">Nog geen taken.</p>'}
+        ${list.map(({r,i})=>`<div class="item">
+          ${iconBtn('routines.'+i+'.icon', r.icon)}
+          <input class="grow" type="text" id="rt-${r.id}" data-bind="routines.${i}.label" value="${esc(r.label)}" aria-label="Taak">
+          ${wdButtons('routines.'+i+'.days', r.days)}
+          ${atField('routines.'+i+'.at', r.at, 'rt-at-'+r.id)}
+          ${alertSelect('routines.'+i+'.alert', r.alert, 'rt-al-'+r.id)}
+          <button class="mv" data-act="move" data-i="${i}" data-dir="-1" aria-label="Omhoog">▲</button>
+          <button class="mv" data-act="move" data-i="${i}" data-dir="1" aria-label="Omlaag">▼</button>
+          <button class="x" data-act="del" data-path="routines" data-i="${i}" aria-label="Verwijderen">✕</button></div>`).join('')}
+        <div><button class="btn ghost sm" data-act="add" data-what="routine" data-dp="${esc(p.id)}">+ Taak toevoegen</button></div></div>`;
+    }).join('') || '<div class="box"><p class="help">Maak eerst een dagdeel aan.</p></div>';
+  }
+  if (stTab === 'afspraken'){
+    h = `<div class="box"><h3>Afspraken met vertrektijd</h3><p class="help">Bij elke afspraak telt het bord af naar het vertrek. Tussenstappen geven een piep, op de vertrektijd gaat het alarm tot ze op "Ik ga!" tikt.</p>
+      ${d.events.map((e,i)=>`<div class="ev-box">
+        <div class="fr">${iconBtn('events.'+i+'.icon', e.icon)}
+          <label class="f" style="flex:1 1 180px"><span>Naam</span><input type="text" id="ev-n-${e.id}" data-bind="events.${i}.name" value="${esc(e.name)}"></label>
+          <label class="f"><span>Vertrek</span><input type="time" id="ev-l-${e.id}" data-bind="events.${i}.leave" value="${esc(e.leave)}"></label>
+          ${alertSelect('events.'+i+'.alert', e.alert, 'ev-a-'+e.id)}
+          <button class="x" data-act="del" data-path="events" data-i="${i}" aria-label="Afspraak verwijderen">✕</button></div>
+        <div class="f"><span>Dagen</span>${wdButtons('events.'+i+'.days', e.days)}</div>
+        <div class="sub"><div class="f"><span>Tussenstappen</span></div>
+          ${e.steps.map((s,j)=>`<div class="fr">
+            <input type="text" id="st-l-${s.id}" data-bind="events.${i}.steps.${j}.label" value="${esc(s.label)}" style="flex:1 1 200px" aria-label="Stap">
+            <label class="f"><span>Min. vooraf</span><input type="number" min="1" max="240" id="st-m-${s.id}" data-bind="events.${i}.steps.${j}.min" data-num="1" value="${esc(s.min)}"></label>
+            <button class="x" data-act="del" data-path="events.${i}.steps" data-i="${j}" aria-label="Stap verwijderen">✕</button></div>`).join('')}
+          <div><button class="btn ghost sm" data-act="add" data-what="step" data-i="${i}">+ Tussenstap</button></div></div>
+      </div>`).join('')}
+      <div><button class="btn ghost sm" data-act="add" data-what="event">+ Afspraak toevoegen</button></div></div>`;
+  }
+  if (stTab === 'herinneringen'){
+    h = `<div class="box"><h3>Terugkerende herinneringen</h3><p class="help">Verschijnen onder "Denk aan vandaag" op de gekozen dagen en tellen mee voor de ster. Met "Melding om" komt er op dat tijdstip een melding als hij nog niet is afgevinkt.</p>
+      ${d.reminders.map((m,i)=>`<div class="item">
+        <input class="grow" type="text" id="rm-${m.id}" data-bind="reminders.${i}.text" value="${esc(m.text)}" aria-label="Herinnering">
+        ${wdButtons('reminders.'+i+'.days', m.days)}
+        ${atField('reminders.'+i+'.at', m.at, 'rm-at-'+m.id)}
+        ${alertSelect('reminders.'+i+'.alert', m.alert, 'rm-al-'+m.id)}
+        <button class="x" data-act="del" data-path="reminders" data-i="${i}" aria-label="Verwijderen">✕</button></div>`).join('')}
+      <div><button class="btn ghost sm" data-act="add" data-what="reminder">+ Herinnering toevoegen</button></div></div>`;
+  }
+  if (stTab === 'agenda'){
+    if (!Array.isArray(d.agenda)) d.agenda = [];
+    const today = dk(new Date());
+    const order = d.agenda.map((a,i)=>({a,i})).sort((x,y)=>((x.a.date||'') + (x.a.time||'')).localeCompare((y.a.date||'') + (y.a.time||'')));
+    const up = order.filter(o => (o.a.date||'') >= today), past = order.filter(o => (o.a.date||'') < today).reverse();
+    const row = ({a,i}, old) => `<div class="ev-box"${old ? ' style="opacity:.6"' : ''}>
+      <div class="fr">${iconBtn('agenda.'+i+'.icon', a.icon)}
+        <label class="f"><span>Datum</span><input type="date" id="ag-d-${a.id}" data-bind="agenda.${i}.date" value="${esc(a.date||'')}"></label>
+        <label class="f" style="flex:1 1 200px"><span>Wat</span><input type="text" id="ag-t-${a.id}" data-bind="agenda.${i}.title" value="${esc(a.title||'')}" placeholder="Bijv. tandarts of toets wiskunde"></label>
+        <label class="f"><span>Tijd</span><input type="time" id="ag-tm-${a.id}" data-bind="agenda.${i}.time" value="${esc(a.time||'')}"></label>
+        <button class="x" data-act="del" data-path="agenda" data-i="${i}" aria-label="Verwijderen">✕</button></div>
+      <div class="fr">${atField('agenda.'+i+'.at', a.at, 'ag-at-'+a.id)}
+        <label class="f"><span>Vertrek om</span><input type="time" id="ag-l-${a.id}" data-bind="agenda.${i}.leave" value="${esc(a.leave||'')}"></label>${a.leave ? `<button class="btn ghost sm" data-act="clr" data-path="agenda.${i}.leave">Geen vertrek</button>` : ''}
+        ${alertSelect('agenda.'+i+'.alert', a.alert, 'ag-a-'+a.id)}</div>
+      <div class="sub"><div class="f"><span>Tussenstappen (alleen met vertrektijd)</span></div>
+        ${(a.steps||[]).map((s,j)=>`<div class="fr">
+          <input type="text" id="ag-sl-${s.id}" data-bind="agenda.${i}.steps.${j}.label" value="${esc(s.label)}" style="flex:1 1 200px" aria-label="Stap">
+          <label class="f"><span>Min. vooraf</span><input type="number" min="1" max="240" id="ag-sm-${s.id}" data-bind="agenda.${i}.steps.${j}.min" data-num="1" value="${esc(s.min)}"></label>
+          <button class="x" data-act="del" data-path="agenda.${i}.steps" data-i="${j}" aria-label="Stap verwijderen">✕</button></div>`).join('')}
+        <div><button class="btn ghost sm" data-act="add" data-what="agstep" data-i="${i}">+ Tussenstap</button></div></div>
+    </div>`;
+    h = `<div class="box"><h3>Agenda</h3><p class="help">Eenmalige afspraken op een datum, zoals de tandarts of een toets. Ze staan op het bord vanaf 14 dagen van tevoren. "Melding om" geeft op die dag een melding. Met "Vertrek om" telt het bord af en gaat het vertrekalarm, net als bij de vaste afspraken. Alles behalve datum en wat mag leeg blijven.</p>
+      ${up.length ? up.map(o => row(o, false)).join('') : '<p class="help">Nog geen komende afspraken.</p>'}
+      <div><button class="btn ghost sm" data-act="add" data-what="agenda">+ Afspraak toevoegen</button></div></div>
+      ${past.length ? `<div class="box"><h3>Voorbij</h3><p class="help">Deze blijven bewaard tot je ze zelf verwijdert.</p>${past.map(o => row(o, true)).join('')}</div>` : ''}`;
+  }
+  if (stTab === 'beloning'){
+    h = `<div class="box"><h3>Weekbeloning</h3><p class="help">Een ster verdient ze als alle routinetaken en herinneringen van die dag zijn afgevinkt. De week loopt van maandag tot en met zondag.</p>
+      <div class="fr"><label class="f"><span>Sterren nodig</span><input type="number" min="1" max="7" id="rw-n" data-bind="reward.stars" data-num="1" value="${esc(d.reward.stars)}"></label>
+      <label class="f" style="flex:1 1 260px"><span>Beloning</span><input type="text" id="rw-t" data-bind="reward.text" value="${esc(d.reward.text)}" placeholder="Bijvoorbeeld: samen naar de film"></label></div></div>`;
+  }
+  if (stTab === 'backup'){
+    h = `<div class="box"><h3>Back-up maken</h3><p class="help">Kopieer deze tekst en bewaar hem, bijvoorbeeld in je notities of mail. Daarmee zet je alles terug als de iPad gewist wordt.</p>
+      <textarea id="bk-out" readonly>${esc(JSON.stringify({cfg:cfg(), progress:state.progress, weekParty:state.weekParty}))}</textarea>
+      <div class="fr"><button class="btn ghost sm" data-act="copy">Kopiëren</button><span class="ok-msg" id="bk-copy"></span></div></div>
+      <div class="box"><h3>Back-up terugzetten</h3><p class="help">Plak een eerder bewaarde back-up hieronder, of kies een bestand.</p>
+      <textarea id="bk-in" placeholder="Plak hier je back-up"></textarea>
+      <div class="fr"><button class="btn mat sm" data-act="import">Terugzetten</button><input type="file" id="bk-file" accept=".json,.txt,application/json,text/plain"></div>
+      <div id="bk-msg" class="err-msg"></div></div>
+      <div class="box"><h3>Voortgang wissen</h3><p class="help">Wist alle vinkjes en sterren. Je schema blijft staan.</p>
+      ${confirmReset ? `<div class="confirm"><strong>Weet je het zeker?</strong><button class="btn coral sm" data-act="reset-yes">Ja, wissen</button><button class="btn ghost sm" data-act="reset-no">Nee</button></div>` : `<div><button class="btn ghost sm" data-act="reset">Voortgang wissen</button></div>`}</div>`;
+  }
+  $('stBody').innerHTML = h;
+}
+
+function setPath(obj, path, val){
+  const ks = path.split('.'); let o = obj;
+  for (let i=0;i<ks.length-1;i++) o = o[ks[i]];
+  o[ks[ks.length-1]] = val;
+}
+function getPath(obj, path){ return path.split('.').reduce((o,k)=>o[k], obj); }
+
+function onBind(e){
+  const el = e.target; const b = el.dataset && el.dataset.bind; if (!b || !draft) return;
+  let v = el.type === 'checkbox' ? el.checked : el.value;
+  if (el.dataset.num) v = el.type === 'range' ? parseFloat(v) : v;
+  setPath(draft, b, v);
+  if (b === 'volume') state.cfg.volume = v; // direct hoorbaar bij testen
+}
+$('stBody').addEventListener('input', onBind);
+$('stTabs').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (!b) return; stTab = b.dataset.st; iconOpen = null; confirmReset = false; renderSettings(); });
+
+$('stBody').addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b || !draft) return;
+  const a = b.dataset.act, path = b.dataset.path;
+  if (a === 'day'){ const arr = getPath(draft, path); const dd = +b.dataset.day; const ix = arr.indexOf(dd); if (ix>=0) arr.splice(ix,1); else arr.push(dd); b.setAttribute('aria-pressed', ix<0); return; }
+  if (a === 'icon'){ iconOpen = iconOpen === path ? null : path; renderSettings(); return; }
+  if (a === 'seticon'){ setPath(draft, path, b.dataset.val); iconOpen = null; renderSettings(); return; }
+  if (a === 'clr'){ setPath(draft, path, ''); renderSettings(); return; }
+  if (a === 'del'){
+    const arr = getPath(draft, path); const i = +b.dataset.i; const removed = arr.splice(i,1)[0];
+    if (path === 'dayparts' && removed) draft.routines = draft.routines.filter(r => r.dp !== removed.id);
+    iconOpen = null; renderSettings(); return;
+  }
+  if (a === 'move'){
+    const i = +b.dataset.i, dir = +b.dataset.dir, r = draft.routines[i];
+    let j = i + dir; while (j>=0 && j<draft.routines.length && draft.routines[j].dp !== r.dp) j += dir;
+    if (j>=0 && j<draft.routines.length){ draft.routines[i] = draft.routines[j]; draft.routines[j] = r; }
+    iconOpen = null; renderSettings(); return;
+  }
+  if (a === 'add'){
+    const w = b.dataset.what;
+    if (w==='daypart') draft.dayparts.push({id:uid(), name:'Nieuw dagdeel', start:'12:00', end:'13:00', days:[0,1,2,3,4,5,6]});
+    if (w==='routine') draft.routines.push({id:uid(), dp:b.dataset.dp, icon:'', label:'', days:[0,1,2,3,4,5,6]});
+    if (w==='event') draft.events.push({id:uid(), icon:'', name:'Nieuwe afspraak', days:[], leave:'16:00', steps:[{id:uid(), label:'Schoenen en jas aan', min:5}]});
+    if (w==='step') draft.events[+b.dataset.i].steps.push({id:uid(), label:'', min:10});
+    if (w==='reminder') draft.reminders.push({id:uid(), text:'', days:[]});
+    if (w==='agenda'){ if (!Array.isArray(draft.agenda)) draft.agenda = []; draft.agenda.push({id:uid(), date:dk(new Date()), icon:'', title:'', time:'', at:'', leave:'', steps:[]}); }
+    if (w==='agstep'){ const ag = draft.agenda[+b.dataset.i]; if (!Array.isArray(ag.steps)) ag.steps = []; ag.steps.push({id:uid(), label:'', min:10}); }
+    iconOpen = null; renderSettings();
+    return;
+  }
+  if (a === 'testbeep'){ beep(); return; }
+  if (a === 'testflash'){ flash3(true); return; }
+  if (a === 'testalarm'){ alarmBurst(); return; }
+  if (a === 'copy'){
+    const ta = $('bk-out');
+    try { await navigator.clipboard.writeText(ta.value); $('bk-copy').textContent = 'Gekopieerd'; }
+    catch(err){ ta.focus(); ta.select(); $('bk-copy').textContent = 'Tekst geselecteerd, kopieer hem nu zelf'; }
+    return;
+  }
+  if (a === 'import'){ doImport($('bk-in').value); return; }
+  if (a === 'reset'){ confirmReset = true; renderSettings(); return; }
+  if (a === 'reset-no'){ confirmReset = false; renderSettings(); return; }
+  if (a === 'reset-yes'){ state.progress = {}; state.weekParty = {}; save(); confirmReset = false; renderSettings(); return; }
+});
+$('stBody').addEventListener('change', e => {
+  if (e.target.dataset && e.target.dataset.bind) { onBind(e); return; }
+  if (e.target.id !== 'bk-file' || !e.target.files[0]) return;
+  const fr = new FileReader(); fr.onload = () => doImport(String(fr.result)); fr.readAsText(e.target.files[0]);
+});
+function doImport(txt){
+  const msg = $('bk-msg');
+  try {
+    const o = JSON.parse(txt);
+    if (!o || !o.cfg || !Array.isArray(o.cfg.dayparts) || !Array.isArray(o.cfg.routines) || !Array.isArray(o.cfg.events)) throw new Error('vorm');
+    o.cfg.reminders = o.cfg.reminders || []; o.cfg.reward = o.cfg.reward || {stars:5, text:''}; o.cfg.night = o.cfg.night || {on:false, from:'21:30', to:'06:30'};
+    migrate(o.cfg); state.cfg = o.cfg; state.progress = o.progress || {}; state.weekParty = o.weekParty || {}; state.configured = true; save();
+    draft = clone(state.cfg); msg.className = 'ok-msg'; msg.textContent = 'Back-up teruggezet.';
+  } catch(err){ msg.className = 'err-msg'; msg.textContent = 'Dit is geen geldige back-up. Plak de volledige tekst die je eerder hebt gekopieerd.'; }
+}
+
+/* ---------- start ---------- */
+prune(); save();
+renderAll();
+setInterval(tick, 1000);
+})();
+</script>
+
+</body></html>
